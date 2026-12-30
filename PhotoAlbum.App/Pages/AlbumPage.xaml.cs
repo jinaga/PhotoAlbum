@@ -16,16 +16,8 @@ public partial class AlbumPage : ContentPage
     {
         try
         {
-            var file = await FilePicker.Default.PickAsync(new PickOptions
-            {
-                PickerTitle = "Choose an image",
-                FileTypes = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
-                {
-                    [DevicePlatform.MacCatalyst] = ["public.jpeg", "public.png", "org.webmproject.webp"]
-                })
-            });
-            if (file == null) return;
-            using var image = await file.OpenReadAsync();
+            using var image = await ImagePicker.Pick();
+            if (image == null) return;
             await viewModel.AddPhoto(image);
         }
         catch (Exception ex)
