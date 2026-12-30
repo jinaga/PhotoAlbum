@@ -23,11 +23,19 @@ public class LiveListTest
         // Under xUnit's context, what awaits the task would run later, on another thread.
         private static void Finish(Action complete)
         {
+            using var updates = new Updates();
             var context = SynchronizationContext.Current;
             SynchronizationContext.SetSynchronizationContext(null);
             try { complete(); }
             finally { SynchronizationContext.SetSynchronizationContext(context); }
         }
+    }
+
+    /// <summary>Delivers this thread's notifications at the end of a step, as a UI thread would.</summary>
+    private sealed class Updates : IDisposable
+    {
+        private readonly Assisticant.UpdateScheduler? scheduler = Assisticant.UpdateScheduler.Begin();
+        public void Dispose() { if (scheduler != null) foreach (var update in scheduler.End().ToList()) update(); }
     }
 
     private sealed class Now : IUiThread { public void Post(Action action) => action(); }
@@ -39,13 +47,20 @@ public class LiveListTest
     public LiveListTest()
     {
         list.PropertyChanged += (_, _) => screens.Add(Screen);
+        _ = Screen; // A binding reads each property once, and is told of changes after that.
         list.Start(add =>
         {
-            attempts.Add(new Script { Add = add });
+            attempts.Add(new Script { Add = row =>
+            {
+                using var updates = new Updates();
+                var remove = add(row);
+                return () => { using var removal = new Updates(); remove(); };
+            } });
             return attempts[^1];
         });
     }
 
+    private void Retry() { using var updates = new Updates(); list.RetryCommand.Execute(null); }
     private Script Latest => attempts[^1];
 
     /// <summary>What a view shows that has one element for each property.</summary>
@@ -141,10 +156,10 @@ public class LiveListTest
         var first = Latest;
         screens.Clear();
 
-        list.RetryCommand.Execute(null);
+        Retry();
         Assert.True(first.Stopped);
         Assert.Equal("a+retrying", Screen);
-        list.RetryCommand.Execute(null);
+        Retry();
         Assert.Equal(2, attempts.Count);
 
         Latest.Add("a");
@@ -160,12 +175,12 @@ public class LiveListTest
     {
         Latest.ReadLocal();
         Latest.Fail();
-        list.RetryCommand.Execute(null);
+        Retry();
         Latest.ReadLocal();
         Assert.Equal("retrying", Screen);
         Latest.Fail();
         Assert.Equal("failure", Screen);
-        list.RetryCommand.Execute(null);
+        Retry();
         Latest.ReadLocal();
         Latest.FinishLoading();
         Assert.Equal("empty", Screen);

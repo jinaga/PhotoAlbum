@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using Assisticant.Fields;
 using Jinaga;
 using Jinaga.Content;
 using PhotoAlbum.Model;
@@ -11,28 +10,32 @@ namespace PhotoAlbum.ViewModels;
 /// <summary>
 /// One album: its photos, its members and its name.
 /// </summary>
-public sealed partial class AlbumViewModel : ObservableObject, IDisposable
+[NotifyPropertyChanged]
+public sealed partial class AlbumViewModel : IDisposable
 {
     private readonly UserSession session;
     private readonly OpenedAlbum opened;
     private readonly IUiThread ui;
     private readonly CancellationTokenSource closed = new();
     private readonly LiveList<AlbumName> names;
+    private readonly ComputedSubscription[] effects;
+    private bool isFollowing;
 
     public AlbumViewModel(UserSession session, OpenedAlbum opened, IUiThread ui)
     {
         this.session = session;
         this.opened = opened;
         this.ui = ui;
-        Name = opened.Name;
         names = new(ui);
         Members = new(ui, string.Compare);
         Photos = new(ui, (a, b) => b.Photo.createdAt.CompareTo(a.Photo.createdAt));
-        names.Rows.CollectionChanged += (_, _) => RefreshName();
-        Members.Rows.CollectionChanged += (_, _) => { RefreshPeopleToAdd(); RefreshMembership(); };
-        names.PropertyChanged += (_, _) => RefreshState();
-        Photos.PropertyChanged += (_, _) => RefreshState();
-        Members.PropertyChanged += (_, _) => { RefreshPeopleToAdd(); RefreshMembership(); RefreshState(); };
+        // What the screen does, as opposed to what it shows.
+        effects =
+        [
+            new Computed<string>(() => Name).Subscribe(name => opened.Name = name),
+            new Computed<bool>(() => IsMember).Subscribe(isMember => { if (isMember) Follow(); }),
+            new Computed<bool>(() => IsOutsider).Subscribe(isOutsider => { if (isOutsider) ShowAsOutsider(); else PhotosToTry.Clear(); })
+        ];
         Loaded = Load();
     }
 
@@ -42,38 +45,32 @@ public sealed partial class AlbumViewModel : ObservableObject, IDisposable
     public LiveList<string> Members { get; }
     /// <summary>What an outsider asks the replicator for, to see it refuse.</summary>
     public ObservableCollection<PhotoViewModel> PhotosToTry { get; } = [];
-    public ObservableCollection<string> PeopleToAdd { get; } = [];
     public Task Loaded { get; }
 
-    [ObservableProperty]
-    public partial string Name { get; private set; }
+    [Observable] public partial string? Error { get; set; }
 
-    [ObservableProperty]
-    public partial string? Error { get; set; }
-
-    [ObservableProperty]
-    public partial bool IsLoading { get; private set; }
-
-    [ObservableProperty]
-    public partial string? Failure { get; private set; }
-
-    [ObservableProperty]
-    public partial bool IsRetrying { get; private set; }
-
-    [ObservableProperty]
-    public partial bool IsMember { get; private set; }
-
+    // While a rename is under way, the old name goes before the new one arrives.
+    [Computed] private string ComputeName() => names.Rows.Count == 0
+        ? opened.Name
+        : string.Join(" / ", names.Rows.Select(name => name.value).Order());
+    [Computed] private bool ComputeIsMember() => Members.Rows.Contains(session.UserName);
     /// <summary>False until the replicator has answered, and when it could not be asked.</summary>
-    [ObservableProperty]
-    public partial bool IsOutsider { get; private set; }
+    [Computed] private bool ComputeIsOutsider() => Members.HasLoaded && !IsMember;
+    [Computed] private bool ComputeIsLoading() => Members.IsLoading || Photos.IsLoading;
+    [Computed] private string? ComputeFailure() => Members.Failure ?? Photos.Failure ?? names.Failure;
+    [Computed] private bool ComputeIsRetrying() => Members.IsRetrying || Photos.IsRetrying || names.IsRetrying;
+    // Until every member is known, a member could look like somebody to add.
+    [Computed] private IEnumerable<string> ComputePeopleToAdd() => IsCreator && Members.HasLoaded
+        ? session.Directory.Keys.Except([.. Members.Rows, session.UserName])
+        : [];
 
     public bool IsCreator => Album.creator.publicKey == session.User.publicKey;
 
-    [RelayCommand]
+    [Command]
     private Task AddMember(string userName) => Do(async () =>
         await session.Client.Fact(new AlbumMember(Album, session.Directory[userName])));
 
-    [RelayCommand]
+    [Command]
     private Task Rename(string? newName) => Do(async () =>
     {
         if (string.IsNullOrWhiteSpace(newName) || newName.Trim() == Name) return;
@@ -103,6 +100,7 @@ public sealed partial class AlbumViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         closed.Cancel();
+        foreach (var effect in effects) effect.Unsubscribe();
         names.Dispose();
         Members.Dispose();
         Photos.Dispose();
@@ -154,33 +152,16 @@ public sealed partial class AlbumViewModel : ObservableObject, IDisposable
         if (IsMember) await Task.WhenAll(names.Loaded, Photos.Loaded);
     }
 
-    private void RefreshMembership()
+    private void Follow()
     {
-        if (closed.IsCancellationRequested) return;
-        if (Members.Rows.Contains(session.UserName))
-        {
-            if (IsMember) return;
-            IsMember = true;
-            IsOutsider = false;
-            PhotosToTry.Clear();
-            names.Start(add => session.Client.Subscribe(AlbumSpecifications.Names, Album, add));
-            Photos.Start(add => session.Client.Subscribe(
-                AlbumSpecifications.Photos, Album, (Photo photo) => add(ToRow(photo))));
-        }
-        else if (Members.HasLoaded && !IsMember && !IsOutsider)
-        {
-            ShowAsOutsider();
-        }
+        if (closed.IsCancellationRequested || isFollowing) return;
+        isFollowing = true;
+        names.Start(add => session.Client.Subscribe(AlbumSpecifications.Names, Album, add));
+        Photos.Start(add => session.Client.Subscribe(
+            AlbumSpecifications.Photos, Album, (Photo photo) => add(ToRow(photo))));
     }
 
-    private void RefreshState()
-    {
-        IsLoading = Members.IsLoading || Photos.IsLoading;
-        Failure = Members.Failure ?? Photos.Failure ?? names.Failure;
-        IsRetrying = Members.IsRetrying || Photos.IsRetrying || names.IsRetrying;
-    }
-
-    [RelayCommand]
+    [Command]
     private void Retry()
     {
         // Each does nothing unless it failed.
@@ -194,26 +175,8 @@ public sealed partial class AlbumViewModel : ObservableObject, IDisposable
     /// </summary>
     private void ShowAsOutsider()
     {
-        IsOutsider = true;
+        if (closed.IsCancellationRequested) return;
         foreach (var photo in opened.Photos.Values) PhotosToTry.Add(ToRow(photo));
-    }
-
-    private void RefreshName()
-    {
-        // While a rename is under way, the old name goes before the new one arrives.
-        if (names.Rows.Count == 0) return;
-        Name = opened.Name = string.Join(" / ", names.Rows.Select(name => name.value).Order());
-    }
-
-    private void RefreshPeopleToAdd()
-    {
-        // Until every member is known, a member could look like somebody to add.
-        string[] people = IsCreator && Members.HasLoaded
-            ? [.. session.Directory.Keys.Except([.. Members.Rows, session.UserName])]
-            : [];
-        if (people.SequenceEqual(PeopleToAdd)) return;
-        PeopleToAdd.Clear();
-        foreach (var name in people) PeopleToAdd.Add(name);
     }
 
     private PhotoViewModel ToRow(Photo photo)

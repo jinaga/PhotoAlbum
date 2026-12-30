@@ -36,7 +36,7 @@ public class OpenedAlbum(Album album, string name)
 /// </remarks>
 public class OpenedAlbums
 {
-    private readonly Dictionary<string, OpenedAlbum> albums = [];
+    private readonly Assisticant.Collections.ObservableDictionary<string, OpenedAlbum> albums = new();
 
     public IEnumerable<OpenedAlbum> All => albums.Values;
 
@@ -48,15 +48,5 @@ public class OpenedAlbums
         }
         opened.Name = name;
         return opened;
-    }
-}
-
-internal static class CollectionExtensions
-{
-    public static void InsertSorted<T>(this ObservableCollection<T> collection, T item, Comparison<T> compare)
-    {
-        var index = 0;
-        while (index < collection.Count && compare(collection[index], item) <= 0) index++;
-        collection.Insert(index, item);
     }
 }

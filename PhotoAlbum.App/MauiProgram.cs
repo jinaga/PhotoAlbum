@@ -7,6 +7,10 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        // Must queue, even on the main thread, so that a change is stored before anybody reads it.
+        Assisticant.UpdateScheduler.Initialize(action =>
+            Application.Current!.Dispatcher.DispatchDelayed(TimeSpan.Zero, action));
+
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()

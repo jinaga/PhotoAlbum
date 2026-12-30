@@ -21,12 +21,6 @@ public class LiveTest
         }
     }
 
-    private sealed class OneAtATime : IUiThread
-    {
-        private readonly object gate = new();
-        public void Post(Action action) { lock (gate) action(); }
-    }
-
     private sealed class NoNavigation : INavigator
     {
         public OpenedAlbum? Shown { get; private set; }
@@ -34,7 +28,7 @@ public class LiveTest
         public Task ShowAlbum(UserSession session, OpenedAlbum album) { Shown = album; return Task.CompletedTask; }
     }
 
-    private readonly OneAtATime ui = new();
+    private readonly Ui ui = Ui.Thread;
     private readonly OpenedAlbums opened = new();
     private readonly NoNavigation navigator = new();
 
@@ -54,7 +48,7 @@ public class LiveTest
     private async Task<OpenedAlbum> CreateAlbum(AlbumsViewModel albums, string name)
     {
         albums.NewAlbumName = name;
-        await albums.CreateAlbumCommand.ExecuteAsync(null);
+        await albums.CreateAlbumCommand.ExecuteAsync();
         Assert.Null(albums.Error);
         await Until(() => albums.Albums.Rows.Any(row => row.Name == name), "the new album is listed");
         await albums.OpenAlbumCommand.ExecuteAsync(albums.Albums.Rows.Single(row => row.Name == name));
@@ -62,7 +56,7 @@ public class LiveTest
     }
 
     [LiveFact]
-    public async Task MembersShareAPhotoAndAnOutsiderIsRefused()
+    public Task MembersShareAPhotoAndAnOutsiderIsRefused() => Ui.Run(async () =>
     {
         var name = $"Hiking {Guid.NewGuid()}";
         await using var alice = await Login("Alice");
@@ -123,7 +117,7 @@ public class LiveTest
         Assert.Empty(await j.Query(AlbumSpecifications.Members, album.Album));
         Assert.Empty(await j.Query(AlbumSpecifications.Photos, album.Album));
         await carolsView.AddPhoto(Image());
-        Assert.Contains("Only members", carolsView.Error);
+        await Until(() => carolsView.Error?.Contains("Only members") == true, "the reason is shown");
 
         // Alice adds Carol, whose screen is still open.
         await alicesView.AddMemberCommand.ExecuteAsync("Carol");
@@ -131,10 +125,10 @@ public class LiveTest
         Assert.True(carolsView.IsMember);
         Assert.False(carolsView.IsOutsider);
         Assert.Empty(carolsView.PhotosToTry);
-    }
+    });
 
     [LiveFact]
-    public async Task ARenameAndANewPhotoReachAnOpenAlbum()
+    public Task ARenameAndANewPhotoReachAnOpenAlbum() => Ui.Run(async () =>
     {
         var name = $"Garden {Guid.NewGuid()}";
         await using var alice = await Login("Alice");
@@ -157,10 +151,10 @@ public class LiveTest
 
         await alicesView.AddPhoto(Image());
         await Until(() => bensView.Photos.Rows.SingleOrDefault()?.State == PhotoState.Ready, "the photo appears for Ben");
-    }
+    });
 
     [LiveFact]
-    public async Task AFileThatIsNotAnImageIsRefusedBeforeItIsSaved()
+    public Task AFileThatIsNotAnImageIsRefusedBeforeItIsSaved() => Ui.Run(async () =>
     {
         await using var alice = await Login("Alice");
         using var albums = new AlbumsViewModel(alice, opened, navigator, ui);
@@ -171,9 +165,9 @@ public class LiveTest
         await Until(() => view.IsMember, "Alice is a member");
 
         await view.AddPhoto(new MemoryStream("not an image"u8.ToArray()));
-        Assert.Contains("JPEG, PNG or WebP", view.Error);
+        await Until(() => view.Error?.Contains("JPEG, PNG or WebP") == true, "the reason is shown");
         await view.AddPhoto(new MemoryStream(new byte[JinagaConfig.MaxImageBytes + 1]));
-        Assert.Contains("10 MB", view.Error);
+        await Until(() => view.Error?.Contains("10 MB") == true, "the reason is shown");
         Assert.Empty(view.Photos.Rows);
-    }
+    });
 }

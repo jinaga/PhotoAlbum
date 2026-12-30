@@ -1,5 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using Assisticant.Fields;
 using Jinaga.Http;
 using PhotoAlbum.Model;
 using PhotoAlbum.Replicator;
@@ -20,7 +19,8 @@ public enum PhotoState
 /// <summary>
 /// One photo: the fact that names an image, and the state of the image itself.
 /// </summary>
-public sealed partial class PhotoViewModel : ObservableObject
+[NotifyPropertyChanged]
+public sealed partial class PhotoViewModel
 {
     private static readonly TimeSpan[] ArrivalDelays =
         [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(8)];
@@ -46,22 +46,20 @@ public sealed partial class PhotoViewModel : ObservableObject
 
     public Photo Photo { get; }
 
-    [ObservableProperty]
-    public partial byte[]? Image { get; private set; }
+    [Observable]
+    public partial byte[]? Image { get; set; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanRetry), nameof(IsBusy), nameof(IsRefused), nameof(Message))]
-    public partial PhotoState State { get; private set; }
+    [Observable]
+    public partial PhotoState State { get; set; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Message))]
-    public partial string? Detail { get; private set; }
+    [Observable]
+    public partial string? Detail { get; set; }
 
-    public bool IsBusy => State is PhotoState.Uploading or PhotoState.Loading;
-    public bool IsRefused => State is PhotoState.Refused;
-    public bool CanRetry => State is PhotoState.WaitingForImage or PhotoState.Refused or PhotoState.Failed;
+    [Computed] private bool ComputeIsBusy() => State is PhotoState.Uploading or PhotoState.Loading;
+    [Computed] private bool ComputeIsRefused() => State is PhotoState.Refused;
+    [Computed] private bool ComputeCanRetry() => State is PhotoState.WaitingForImage or PhotoState.Refused or PhotoState.Failed;
 
-    public string? Message => State switch
+    [Computed] private string? ComputeMessage() => State switch
     {
         PhotoState.Uploading => "Uploading",
         PhotoState.Loading => "Loading",
@@ -70,7 +68,7 @@ public sealed partial class PhotoViewModel : ObservableObject
         _ => Detail
     };
 
-    [RelayCommand]
+    [Command]
     private Task Retry() => Transfer();
 
     /// <summary>Sends the image if this computer still owes it, and otherwise reads it.</summary>

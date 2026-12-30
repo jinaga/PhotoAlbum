@@ -1,6 +1,5 @@
-using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using Assisticant.Collections;
+using Assisticant.Fields;
 using Jinaga;
 using PhotoAlbum.Model;
 using PhotoAlbum.Replicator;
@@ -10,7 +9,8 @@ namespace PhotoAlbum.ViewModels;
 /// <summary>
 /// The albums the user is a member of, kept up to date as they are added to more.
 /// </summary>
-public sealed partial class AlbumsViewModel : ObservableObject, IDisposable
+[NotifyPropertyChanged]
+public sealed partial class AlbumsViewModel : IDisposable
 {
     private readonly UserSession session;
     private readonly OpenedAlbums opened;
@@ -24,33 +24,31 @@ public sealed partial class AlbumsViewModel : ObservableObject, IDisposable
         this.navigator = navigator;
         this.ui = ui;
         Albums = new(ui);
-        Albums.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Albums.HasAnswer)) RefreshOtherAlbums(); };
-        Albums.Rows.CollectionChanged += (_, _) => RefreshOtherAlbums();
         Albums.Start(add => session.Client.Subscribe(
             AlbumSpecifications.AlbumsOfMember, session.User, (AlbumRow projection) => add(ToRow(projection))));
     }
 
     public string Title => $"{session.UserName}'s albums";
     public LiveList<AlbumRowViewModel> Albums { get; }
-    public ObservableCollection<OpenedAlbum> OtherAlbums { get; } = [];
     public Task Loaded => Albums.Loaded;
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(CreateAlbumCommand))]
-    public partial string NewAlbumName { get; set; } = "";
+    [Observable] public partial string? NewAlbumName { get; set; }
+    [Observable] public partial string? Error { get; set; }
 
-    [ObservableProperty]
-    public partial string? Error { get; set; }
+    /// <summary>What this user did not create or join, once their own albums are known.</summary>
+    [Computed] private IEnumerable<OpenedAlbum> ComputeOtherAlbums() => Albums.HasAnswer
+        ? opened.All.ExceptBy(Albums.Rows.Select(row => row.Hash), album => session.Client.Hash(album.Album))
+        : [];
 
     private bool CanCreateAlbum => !string.IsNullOrWhiteSpace(NewAlbumName);
 
-    [RelayCommand(CanExecute = nameof(CanCreateAlbum))]
+    [Command]
     private async Task CreateAlbum()
     {
         Error = null;
         try
         {
-            var name = NewAlbumName.Trim();
+            var name = NewAlbumName!.Trim();
             var album = await session.Client.Fact(new Album(session.User, Guid.NewGuid().ToString()));
             await session.Client.Fact(new AlbumName(album, name, []));
             // The creator is not a member until a fact says so.
@@ -65,24 +63,12 @@ public sealed partial class AlbumsViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
+    [Command]
     private Task OpenAlbum(AlbumRowViewModel row) =>
         navigator.ShowAlbum(session, opened.Open(row.Hash, row.Album, row.Name));
 
-    [RelayCommand]
+    [Command]
     private Task OpenOtherAlbum(OpenedAlbum album) => navigator.ShowAlbum(session, album);
-
-    /// <summary>Lists what this user did not create or join, once their own albums are known.</summary>
-    public void RefreshOtherAlbums()
-    {
-        if (!Albums.HasAnswer) return;
-        var mine = Albums.Rows.Select(row => row.Hash).ToHashSet();
-        OtherAlbums.Clear();
-        foreach (var album in opened.All.Where(album => !mine.Contains(session.Client.Hash(album.Album))))
-        {
-            OtherAlbums.Add(album);
-        }
-    }
 
     public void Dispose() => Albums.Dispose();
 
@@ -98,22 +84,16 @@ public sealed partial class AlbumsViewModel : ObservableObject, IDisposable
     }
 }
 
-public sealed partial class AlbumRowViewModel : ObservableObject
+[NotifyPropertyChanged]
+public sealed partial class AlbumRowViewModel(Album album, string hash)
 {
-    public AlbumRowViewModel(Album album, string hash)
-    {
-        Album = album;
-        Hash = hash;
-        Names.CollectionChanged += (_, _) => OnPropertyChanged(nameof(Name));
-    }
-
-    public Album Album { get; }
-    public string Hash { get; }
-    public ObservableCollection<AlbumName> Names { get; } = [];
+    public Album Album { get; } = album;
+    public string Hash { get; } = hash;
+    public ObservableList<AlbumName> Names { get; } = [];
 
     /// <summary>
     /// Blank until a name arrives, which is a moment after the album does. Two names at once mean
     /// that two people renamed the album at the same time.
     /// </summary>
-    public string Name => string.Join(" / ", Names.Select(name => name.value).Order());
+    [Computed] private string ComputeName() => string.Join(" / ", Names.Select(name => name.value).Order());
 }

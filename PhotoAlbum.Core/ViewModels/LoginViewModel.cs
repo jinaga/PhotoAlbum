@@ -1,19 +1,19 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using Assisticant.Fields;
 using PhotoAlbum.Replicator;
 
 namespace PhotoAlbum.ViewModels;
 
-public partial class LoginViewModel(DemoReplicator replicator, INavigator navigator) : ObservableObject
+[NotifyPropertyChanged]
+public partial class LoginViewModel(DemoReplicator replicator, INavigator navigator)
 {
     private UserSession? session;
 
     public IReadOnlyList<string> UserNames => DemoReplicator.UserNames;
 
-    [ObservableProperty]
+    [Observable]
     public partial string? Error { get; set; }
 
-    [RelayCommand]
+    [Command]
     private async Task Login(string userName)
     {
         Error = null;
