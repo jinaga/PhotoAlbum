@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PhotoAlbum.ViewModels;assembly=PhotoAlbum.Core"
+             x:Class="PhotoAlbum.App.Pages.AlbumPage"
+             x:DataType="vm:AlbumViewModel"
+             x:Name="page"
+             Title="{Binding Name}">
+    <ContentPage.Resources>
+        <DataTemplate x:Key="PhotoCard" x:DataType="vm:PhotoViewModel">
+            <Border Style="{StaticResource Card}" WidthRequest="220" HeightRequest="220" Margin="0,0,14,14">
+                <Grid>
+                    <Image Source="{Binding Image, Converter={StaticResource BytesToImage}}" Aspect="AspectFill" />
+                    <VerticalStackLayout VerticalOptions="Center" Padding="16" Spacing="10"
+                                         IsVisible="{Binding Message, Converter={StaticResource HasContent}}"
+                                         BackgroundColor="{AppThemeBinding Light=#E6FFFFFF, Dark=#E626282B}">
+                        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                        <Label Text="{Binding Message}" HorizontalTextAlignment="Center" />
+                        <Button Text="Try again" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}"
+                                HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </ContentPage.Resources>
+    <Grid ColumnDefinitions="*,240" Padding="24,16" ColumnSpacing="24">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+            <HorizontalStackLayout Spacing="10" IsVisible="{Binding IsMember}">
+                <Button Text="Add photo" Clicked="OnAddPhoto" AutomationId="AddPhoto" />
+                <Button Text="Rename" Clicked="OnRename" IsVisible="{Binding IsCreator}" AutomationId="Rename" />
+            </HorizontalStackLayout>
+            <VerticalStackLayout Grid.Row="1" Spacing="8">
+                <Label Text="You are not a member of this album. The replicator shares nothing about it with you, and refuses its images."
+                       Style="{StaticResource ErrorText}" IsVisible="{Binding IsOutsider}" />
+                <Label Text="{Binding Error}" Style="{StaticResource ErrorText}"
+                       IsVisible="{Binding Error, Converter={StaticResource HasContent}}" />
+                <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" />
+                <Label Text="No photos yet. Add the first one." Style="{StaticResource QuietText}"
+                       IsVisible="{Binding Photos.IsEmpty}" />
+                <HorizontalStackLayout Spacing="12" IsVisible="{Binding Failure, Converter={StaticResource HasContent}}">
+                    <Label Text="{Binding Failure}" Style="{StaticResource ErrorText}" VerticalOptions="Center" />
+                    <Button Text="Try again" Command="{Binding RetryCommand}" />
+                    <ActivityIndicator IsRunning="{Binding IsRetrying}" />
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+            <ScrollView Grid.Row="2">
+                <Grid>
+                    <FlexLayout Wrap="Wrap" AlignItems="Start" AlignContent="Start"
+                                BindableLayout.ItemsSource="{Binding Photos.Rows}"
+                                BindableLayout.ItemTemplate="{StaticResource PhotoCard}" />
+                    <FlexLayout Wrap="Wrap" AlignItems="Start" AlignContent="Start" IsVisible="{Binding IsOutsider}"
+                                BindableLayout.ItemsSource="{Binding PhotosToTry}"
+                                BindableLayout.ItemTemplate="{StaticResource PhotoCard}" />
+                </Grid>
+            </ScrollView>
+        </Grid>
+
+        <VerticalStackLayout Grid.Column="1" Spacing="10" IsVisible="{Binding IsMember}">
+            <Label Text="Members" Style="{StaticResource SectionTitle}" />
+            <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Members.Rows}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <Label Text="{Binding .}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <VerticalStackLayout Spacing="8" Margin="0,16,0,0" BindableLayout.ItemsSource="{Binding PeopleToAdd}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <Button Text="{Binding ., StringFormat='Add {0}'}"
+                                Command="{Binding BindingContext.AddMemberCommand, Source={x:Reference page}, x:DataType=ContentPage}"
+                                CommandParameter="{Binding .}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

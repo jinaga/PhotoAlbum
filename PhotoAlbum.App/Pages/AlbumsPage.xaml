@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PhotoAlbum.ViewModels;assembly=PhotoAlbum.Core"
+             x:Class="PhotoAlbum.App.Pages.AlbumsPage"
+             x:DataType="vm:AlbumsViewModel"
+             x:Name="page"
+             Title="{Binding Title}">
+    <ScrollView>
+        <VerticalStackLayout Padding="32,24" Spacing="16" MaximumWidthRequest="640">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Entry Placeholder="Name of a new album" Text="{Binding NewAlbumName}"
+                       ReturnCommand="{Binding CreateAlbumCommand}" AutomationId="NewAlbumName" />
+                <Button Grid.Column="1" Text="Create album" Command="{Binding CreateAlbumCommand}" AutomationId="CreateAlbum" />
+            </Grid>
+            <Label Text="{Binding Error}" Style="{StaticResource ErrorText}"
+                   IsVisible="{Binding Error, Converter={StaticResource HasContent}}" />
+            
+            <!-- One element for each thing the list can say. At first it says nothing. -->
+            <ActivityIndicator IsRunning="{Binding Albums.IsLoading}" IsVisible="{Binding Albums.IsLoading}" />
+            <Label Text="No albums yet. Create one, or ask another user to add you to theirs."
+                   Style="{StaticResource QuietText}" IsVisible="{Binding Albums.IsEmpty}" />
+            <HorizontalStackLayout Spacing="12" IsVisible="{Binding Albums.Failure, Converter={StaticResource HasContent}}">
+                <Label Text="{Binding Albums.Failure}" Style="{StaticResource ErrorText}" VerticalOptions="Center" />
+                <Button Text="Try again" Command="{Binding Albums.RetryCommand}" />
+                <ActivityIndicator IsRunning="{Binding Albums.IsRetrying}" />
+            </HorizontalStackLayout>
+
+            <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Albums.Rows}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AlbumRowViewModel">
+                        <Button Text="{Binding Name}"
+                                Command="{Binding BindingContext.OpenAlbumCommand, Source={x:Reference page}, x:DataType=ContentPage}"
+                                CommandParameter="{Binding .}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="8" Margin="0,20,0,0"
+                                 IsVisible="{Binding OtherAlbums.Count, Converter={StaticResource HasContent}}">
+                <Label Text="Other users' albums" Style="{StaticResource SectionTitle}" />
+                <Label Text="Somebody opened these on this computer, but you are not a member. Open one to see the replicator refuse you."
+                       Style="{StaticResource QuietText}" />
+                <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding OtherAlbums}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OpenedAlbum">
+                            <Button Text="{Binding Name}" BackgroundColor="{StaticResource Gray500}" TextColor="White"
+                                    Command="{Binding BindingContext.OpenOtherAlbumCommand, Source={x:Reference page}, x:DataType=ContentPage}"
+                                    CommandParameter="{Binding .}" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

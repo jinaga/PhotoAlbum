@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PhotoAlbum.ViewModels;assembly=PhotoAlbum.Core"
+             x:Class="PhotoAlbum.App.Pages.LoginPage"
+             x:DataType="vm:LoginViewModel"
+             x:Name="page"
+             Title="Users">
+    <VerticalStackLayout Spacing="16" WidthRequest="360" VerticalOptions="Center" HorizontalOptions="Center">
+        <Label Text="Who is using the album?" FontSize="26" FontFamily="OpenSansSemibold" HorizontalOptions="Center" />
+        <Label Text="These are demo users, so there is no password." Style="{StaticResource QuietText}"
+               HorizontalOptions="Center" Margin="0,0,0,12" />
+        <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding UserNames}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                    <Button Text="{Binding .}" AutomationId="{Binding ., StringFormat='Login{0}'}"
+                            Command="{Binding BindingContext.LoginCommand, Source={x:Reference page}, x:DataType=ContentPage}"
+                            CommandParameter="{Binding .}" />
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+        <!-- Always takes up its space, so that the buttons do not move when it starts. -->
+        <ActivityIndicator IsRunning="{Binding LoginCommand.IsRunning}" HeightRequest="24" />
+        <Label Text="{Binding Error}" Style="{StaticResource ErrorText}" HorizontalTextAlignment="Center"
+               IsVisible="{Binding Error, Converter={StaticResource HasContent}}" />
+    </VerticalStackLayout>
+</ContentPage>

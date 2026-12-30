@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:pages="clr-namespace:PhotoAlbum.App.Pages"
+             x:Class="PhotoAlbum.App.App">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <pages:BytesToImage x:Key="BytesToImage" />
+            <pages:HasContent x:Key="HasContent" />
+            <Style x:Key="ErrorText" TargetType="Label">
+                <Setter Property="TextColor" Value="{AppThemeBinding Light=#B3261E, Dark=#F2B8B5}" />
+            </Style>
+            <Style x:Key="QuietText" TargetType="Label">
+                <Setter Property="TextColor" Value="{AppThemeBinding Light=#5F6368, Dark=#B0B3B8}" />
+            </Style>
+            <Style x:Key="SectionTitle" TargetType="Label">
+                <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                <Setter Property="FontSize" Value="18" />
+            </Style>
+            <Style x:Key="Card" TargetType="Border">
+                <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+                <Setter Property="StrokeThickness" Value="1" />
+                <Setter Property="Stroke" Value="{AppThemeBinding Light=#D5D9DE, Dark=#44474B}" />
+                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#26282B}" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

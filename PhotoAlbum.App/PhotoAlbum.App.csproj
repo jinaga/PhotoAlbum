@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-maccatalyst</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>PhotoAlbum.App</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- MAUI 10.0.1 asks for Xcode 26.2 exactly. Newer versions build it too. -->
+    <ValidateXcodeVersion>false</ValidateXcodeVersion>
+
+    <!-- Each feed that Jinaga follows holds an HTTP connection open. Apple's handler allows six
+         to one server, which an open album uses up, so that the next save never leaves. -->
+    <UseNativeHttpHandler>false</UseNativeHttpHandler>
+
+    <ApplicationTitle>Photo Album</ApplicationTitle>
+    <ApplicationId>net.jinaga.photoalbum</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <MauiIcon Include="Resources/AppIcon/appicon.svg" Color="#5B8DD3" />
+    <MauiFont Include="Resources/Fonts/*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PhotoAlbum.Core/PhotoAlbum.Core.csproj" />
+  </ItemGroup>
+
+</Project>

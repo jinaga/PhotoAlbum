@@ -1,0 +1,24 @@
+name: photo-album
+
+services:
+  replicator:
+    image: jinaga/jinaga-replicator:5.0.0
+    ports:
+      # This machine only, because the demo's signing key is published in this repository.
+      # DemoReplicator.DefaultEndpoint names the default port. The live tests use another.
+      - "127.0.0.1:${PHOTO_ALBUM_PORT:-8097}:8080"
+    volumes:
+      - ./policies:/var/lib/replicator/policies:ro
+      - ./authentication:/var/lib/replicator/authentication:ro
+      - content:/var/lib/replicator/content
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      # /ready answers only after the policy has loaded.
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/ready"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  content:
+  data:

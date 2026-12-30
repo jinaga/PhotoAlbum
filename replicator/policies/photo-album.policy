@@ -1,0 +1,109 @@
+authorization {
+    any Jinaga.User
+    (album: Photos.Album) {
+        creator: Jinaga.User [
+            creator = album->creator: Jinaga.User
+        ]
+    } => creator
+    (membership: Photos.Album.Member) {
+        creator: Jinaga.User [
+            creator = membership->album: Photos.Album->creator: Jinaga.User
+        ]
+    } => creator
+    (name: Photos.Album.Name) {
+        creator: Jinaga.User [
+            creator = name->album: Photos.Album->creator: Jinaga.User
+        ]
+    } => creator
+    (photo: Photos.Photo) {
+        album: Photos.Album [
+            album = photo->album: Photos.Album
+        ]
+        membership: Photos.Album.Member [
+            membership->album: Photos.Album = album
+        ]
+        user: Jinaga.User [
+            user = membership->member: Jinaga.User
+        ]
+    } => user
+}
+
+distribution {
+    share (user: Jinaga.User) {
+        membership: Photos.Album.Member [
+            membership->member: Jinaga.User = user
+        ]
+        album: Photos.Album [
+            album = membership->album: Photos.Album
+        ]
+    } => {
+        album = album
+        names = {
+            name: Photos.Album.Name [
+                name->album: Photos.Album = album
+                !E {
+                    next: Photos.Album.Name [
+                        next->prior: Photos.Album.Name = name
+                    ]
+                }
+            ]
+        } => name
+    }
+    with (user: Jinaga.User) {
+    } => user
+    share (album: Photos.Album) {
+        name: Photos.Album.Name [
+            name->album: Photos.Album = album
+            !E {
+                next: Photos.Album.Name [
+                    next->prior: Photos.Album.Name = name
+                ]
+            }
+        ]
+    } => name
+    with (album: Photos.Album) {
+        membership: Photos.Album.Member [
+            membership->album: Photos.Album = album
+        ]
+        user: Jinaga.User [
+            user = membership->member: Jinaga.User
+        ]
+    } => user
+    share (album: Photos.Album) {
+        membership: Photos.Album.Member [
+            membership->album: Photos.Album = album
+        ]
+        user: Jinaga.User [
+            user = membership->member: Jinaga.User
+        ]
+    } => user
+    with (album: Photos.Album) {
+        membership: Photos.Album.Member [
+            membership->album: Photos.Album = album
+        ]
+        user: Jinaga.User [
+            user = membership->member: Jinaga.User
+        ]
+    } => user
+    share (album: Photos.Album) {
+        photo: Photos.Photo [
+            photo->album: Photos.Album = album
+        ]
+    } => photo
+    with (album: Photos.Album) {
+        membership: Photos.Album.Member [
+            membership->album: Photos.Album = album
+        ]
+        user: Jinaga.User [
+            user = membership->member: Jinaga.User
+        ]
+    } => user
+}
+
+content {
+    Photos.Photo {
+        hash contentHash
+        maxBytes 10485760
+        mediaType field mediaType in "image/jpeg", "image/png", "image/webp"
+    }
+}
