@@ -8,8 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Assisticant" Version="1.6.0-beta.1" />
-    <PackageReference Include="Assisticant.SourceGenerators" Version="1.6.0-beta.1" />
+    <PackageReference Include="Assisticant" Version="1.6.0" />
+    <PackageReference Include="Assisticant.SourceGenerators" Version="1.6.0" />
     <PackageReference Include="Jinaga" Version="3.0.1" />
   </ItemGroup>
 
