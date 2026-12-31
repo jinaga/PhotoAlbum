@@ -39,6 +39,28 @@ delete the albums too.
 | `PhotoAlbum.Test` | Tests of the rules, and of the view models against a real replicator |
 | `replicator` | The replicator's container, policy and authentication provider |
 
+### Fact model
+
+The fact types and predecessor relationships in [`PhotoAlbum.Core/Model/Facts.cs`](PhotoAlbum.Core/Model/Facts.cs)
+are shown below. Edges point from each fact back to the fact that identifies or predates it. The dashed
+`prior` edge represents an `AlbumName` update: a new name points to the name that it replaces.
+
+```mermaid
+graph BT
+    User
+    Album
+    AlbumName
+    AlbumMember
+    Photo
+
+    Album -->|creator| User
+    AlbumName -->|album| Album
+    AlbumName -.->|prior| AlbumName
+    AlbumMember -->|album| Album
+    AlbumMember -->|member| User
+    Photo -->|album| Album
+```
+
 After changing a rule, write the replicator's policy again and restart it:
 
 ```bash
