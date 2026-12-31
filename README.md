@@ -1,12 +1,15 @@
 # Photo Album
 
-A Mac app, built with .NET MAUI, that shares photos among the members of an album. It shows how
-[Jinaga.NET](https://github.com/jinaga/jinaga.net) stores images: a fact names an image by its
+A Mac and Windows app, built with .NET MAUI, that shares photos among the members of an album. It
+shows how [Jinaga.NET](https://github.com/jinaga/jinaga.net) stores images: a fact names an image by its
 hash, the replicator keeps the bytes, and only the people who may read the fact may read the image.
 
 ## Run it
 
-You need the .NET 10 SDK with the `maui` workload, Xcode, and Docker.
+You need the .NET 10 SDK with the `maui` workload and Docker. On a Mac, you also need Xcode. Each
+computer builds the app for itself: a Mac builds the Mac app, and Windows builds the Windows app.
+
+On a Mac:
 
 ```bash
 docker compose -f replicator/docker-compose.yml up -d --wait
@@ -15,6 +18,16 @@ open "PhotoAlbum.App/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/Photo Album
 ```
 
 On an Intel Mac, the last folder is `maccatalyst-x64`.
+
+On Windows:
+
+```powershell
+docker compose -f replicator/docker-compose.yml up -d --wait
+dotnet build PhotoAlbum.App
+& "PhotoAlbum.App\bin\Debug\net10.0-windows10.0.19041.0\win-x64\PhotoAlbum.App.exe"
+```
+
+Then:
 
 1. Choose **Alice**. Create an album, open it, add Ben, and add a photo.
 2. Go back to the list of users and choose **Ben**. The album and its photo are there.
