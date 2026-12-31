@@ -48,13 +48,6 @@
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
   </ItemGroup>
 
-  <!-- On Windows, NuGet chooses Assisticant's WPF build, which is another assembly from the
-       netstandard2.1 build that PhotoAlbum.Core compiles against. Use the one Core uses. -->
-  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
-    <PackageReference Include="Assisticant" Version="1.6.1" GeneratePathProperty="true" ExcludeAssets="compile;runtime" />
-    <Reference Include="$(PkgAssisticant)/lib/netstandard2.1/Assisticant.dll" />
-  </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="../PhotoAlbum.Core/PhotoAlbum.Core.csproj" />
   </ItemGroup>
