@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0-maccatalyst</TargetFramework>
+    <!-- Each computer builds the app for itself: a Mac cannot build for Windows, and Windows needs a
+         paired Mac to build for one. -->
+    <TargetFramework Condition="!$([MSBuild]::IsOSPlatform('windows'))">net10.0-maccatalyst</TargetFramework>
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('windows'))">net10.0-windows10.0.19041.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <RootNamespace>PhotoAlbum.App</RootNamespace>
     <UseMaui>true</UseMaui>
@@ -12,16 +15,28 @@
 
     <!-- MAUI 10.0.1 asks for Xcode 26.2 exactly. Newer versions build it too. -->
     <ValidateXcodeVersion>false</ValidateXcodeVersion>
+  </PropertyGroup>
 
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
     <!-- Each feed that Jinaga follows holds an HTTP connection open. Apple's handler allows six
          to one server, which an open album uses up, so that the next save never leaves. -->
     <UseNativeHttpHandler>false</UseNativeHttpHandler>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
 
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <!-- Runs as a plain .exe, with the Windows App SDK beside it, so nothing needs installing. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+  </PropertyGroup>
+
+  <PropertyGroup>
     <ApplicationTitle>Photo Album</ApplicationTitle>
     <ApplicationId>net.jinaga.photoalbum</ApplicationId>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
-    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 
   <ItemGroup>
