@@ -10,7 +10,8 @@
         <DataTemplate x:Key="PhotoCard" x:DataType="vm:PhotoViewModel">
             <Border Style="{StaticResource Card}" WidthRequest="220" HeightRequest="220" Margin="0,0,14,14">
                 <Grid>
-                    <Image Source="{Binding Image, Converter={StaticResource BytesToImage}}" Aspect="AspectFill" />
+                    <Image Source="{Binding Image, Converter={StaticResource BytesToImage}, ConverterParameter=220}"
+                           Aspect="AspectFill" />
                     <VerticalStackLayout VerticalOptions="Center" Padding="16" Spacing="10"
                                          IsVisible="{Binding Message, Converter={StaticResource HasContent}}"
                                          BackgroundColor="{AppThemeBinding Light=#E6FFFFFF, Dark=#E626282B}">
